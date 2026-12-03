@@ -206,6 +206,22 @@ await scenario("switch account: asks the wallet, takes the new account, and says
   },
 });
 
+await scenario("switch account: a different account granted in the picker becomes the active one", {
+  methods: {
+    eth_accounts: () => [addr],
+    wallet_requestPermissions: () => [{ parentCapability: "eth_accounts", caveats: [{ type: "restrictReturnedAccounts", value: ["0x2222222222222222222222222222222222222222", addr] }] }],
+    eth_requestAccounts: () => [addr, "0x2222222222222222222222222222222222222222"],
+  },
+  run: async (page) => {
+    await page.locator(".wm-btn").waitFor({ timeout: 15000 });
+    await page.locator(".wm-btn").click();
+    await page.getByRole("menuitem", { name: "Switch account" }).click();
+    await page.locator(".wm-btn", { hasText: "0x2222" }).waitFor({ timeout: 8000 });
+    if (await page.locator(".banner[role=status]").count()) throw new Error("showed the same-account notice after a real switch");
+    return "the chip now shows the second account";
+  },
+});
+
 await scenario("hostile error text from a wallet is shown as plain text and cannot run script", {
   methods: { eth_sendTransaction: () => { throw new Error("<img src=x onerror=\"window.__xss=1\"> execution reverted: " + "A".repeat(600)); } },
   run: async (page) => {

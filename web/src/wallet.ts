@@ -65,17 +65,24 @@ export function useWallet() {
     if (!p) return setError("No browser wallet found. Install MetaMask or Rabby.");
     try {
       const before = (await p.request({ method: "eth_accounts" }) as Address[])[0];
+      let granted: Address[] = [];
       try {
-        await p.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+        // The result lists the accounts the user just allowed for this site. Wallets differ in which one eth_accounts puts first,
+        // so read the grant itself and prefer an account that is different from the current one.
+        const perms: any[] = await p.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+        const cav = perms?.find((x) => x?.parentCapability === "eth_accounts")?.caveats?.find((c: any) => Array.isArray(c?.value));
+        granted = (cav?.value ?? []) as Address[];
       } catch (e: any) {
         // The user closed the picker: stop. A wallet without this method: fall through to a plain connect request.
         if (e?.code === 4001 || /reject|denied|cancel/i.test(String(e?.message))) throw e;
       }
-      const a: Address[] = await p.request({ method: "eth_requestAccounts" });
+      const now: Address[] = await p.request({ method: "eth_requestAccounts" });
+      const pool = [...new Set([...granted, ...now])];
+      const next = pool.find((x) => !before || x.toLowerCase() !== before.toLowerCase()) ?? now[0];
       setDisconnected(false);
-      setAccount(a[0]);
-      if (before && a[0]?.toLowerCase() === before.toLowerCase()) {
-        setNotice("Same account as before. Pick another one in your wallet's list, or switch accounts inside the wallet itself.");
+      setAccount(next);
+      if (before && next?.toLowerCase() === before.toLowerCase()) {
+        setNotice("Same account as before. In your wallet's picker, tick a different account and confirm. Or switch the account inside the wallet itself and this page will follow.");
       }
     } catch (e) {
       setError(short(e));
