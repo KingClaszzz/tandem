@@ -11,6 +11,7 @@ import WalletMenu from "./WalletMenu";
 import { Tour, TourButton, markTourSeen, tourSeen } from "./Tour";
 import Activity from "./views/Activity";
 import Borrow from "./views/Borrow";
+import Demo from "./views/Demo";
 import Latency from "./views/Latency";
 import Overview from "./views/Overview";
 import Positions from "./views/Positions";
@@ -20,6 +21,7 @@ import type { Ctx } from "./views/ctx";
 
 const VIEWS = [
   ["overview", "Home", "Use", "Where the market stands, and what to do next."],
+  ["demo", "60-second demo", "Use", "Borrow, crash the price and time the liquidation yourself."],
   ["borrow", "Borrow", "Use", "Lock test WETH on Base and receive test USD on Unichain."],
   ["positions", "My loans", "Use", "Your loans, and every loan in the market."],
   ["risk", "Price and risk", "Explore", "Move the price, see who gets liquidated, and stress the whole book."],
@@ -28,10 +30,14 @@ const VIEWS = [
   ["system", "Health", "Operate", "Fuel, chain health, parameters and contracts."],
 ] as const;
 type View = (typeof VIEWS)[number][0];
-const viewOf = (): View => {
-  const v = /^#\/app\/?([a-z]*)/.exec(location.hash)?.[1] || "overview";
-  return (VIEWS.find(([k]) => k === v)?.[0] ?? "overview") as View;
+// The public page has no wallet, so it only offers the views that read.
+const PUBLIC_VIEWS: View[] = ["overview", "risk", "latency", "activity", "system"];
+const viewOf = (mode: Mode): View => {
+  const v = /^#\/(?:app|live)\/?([a-z]*)/.exec(location.hash)?.[1] || "overview";
+  const ok = VIEWS.some(([k]) => k === v) && (mode === "app" || PUBLIC_VIEWS.includes(v as View));
+  return (ok ? v : "overview") as View;
 };
+type Mode = "app" | "live";
 
 async function snapshot() {
   const [rc, v, p] = await Promise.all([
@@ -43,11 +49,16 @@ async function snapshot() {
 }
 
 /** The console is only ever shown for a connected wallet. Without one, the visitor sees the gate. */
+/** The same console without a wallet: read-only, so anyone can look around before connecting. */
+export function Live() {
+  return <Console mode="live" />;
+}
+
 export default function Dashboard() {
   const w = useWallet();
   if (!w.ready) return <div className="gate-wait" aria-busy="true" />;
   if (!w.account) return <Gate w={w} />;
-  return <Console w={w} account={w.account} />;
+  return <Console mode="app" w={w} account={w.account} />;
 }
 
 function Gate({ w }: { w: ReturnType<typeof useWallet> }) {
@@ -76,9 +87,13 @@ function Gate({ w }: { w: ReturnType<typeof useWallet> }) {
   );
 }
 
-function Console({ w, account }: { w: ReturnType<typeof useWallet>; account: Address }) {
-  const { connect, switchAccount, error: walletErr, notice, dismissNotice, hasWallet } = w;
-  const disconnect = async () => { location.hash = "#/"; await w.disconnect(); };
+function Console({ mode, w, account }: { mode: Mode; w?: ReturnType<typeof useWallet>; account?: Address }) {
+  const base = mode === "live" ? "#/live" : "#/app";
+  const live = mode === "live";
+  const walletErr = w?.error, notice = w?.notice, dismissNotice = w?.dismissNotice, hasWallet = live || Boolean(w?.hasWallet);
+  const connect = live ? () => { location.hash = "#/app"; } : w!.connect;
+  const switchAccount = w?.switchAccount ?? (() => {});
+  const disconnect = async () => { location.hash = "#/"; await w?.disconnect(); };
   const m = useMarket(account);
   const fuel = useFuel();
   const chain = useChainHealth();
@@ -87,19 +102,19 @@ function Console({ w, account }: { w: ReturnType<typeof useWallet>; account: Add
   const loop = useLoop();
   const blocks = useBlocks();
   const theme = useTheme();
-  const [view, setView] = useState<View>(viewOf);
+  const [view, setView] = useState<View>(() => viewOf(mode));
   const [busy, setBusy] = useState<string>();
   const [err, setErr] = useState<string>();
   const [target, setTarget] = useState<number>();
   const [moved, setMoved] = useState(false);
   const [cost, setCost] = useState<Cost>();
-  const [tour, setTour] = useState(() => !tourSeen());
+  const [tour, setTour] = useState(() => !live && !tourSeen());
   const inFlight = useRef(false);
   const snap = useRef<Awaited<ReturnType<typeof snapshot>>>();
   const savedFor = useRef<number>();
 
   useEffect(() => {
-    const on = () => { setView(viewOf()); scrollTo(0, 0); };
+    const on = () => { setView(viewOf(mode)); scrollTo(0, 0); };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
@@ -190,7 +205,7 @@ function Console({ w, account }: { w: ReturnType<typeof useWallet>; account: Add
   };
 
   const ctx: Ctx = {
-    account, connect, hasWallet, m, fuel, chain, busy, halted, mine, myOpen, moved, target, setTarget, loop, cost, feed,
+    base, account, connect, hasWallet, m, fuel, chain, busy, halted, mine, myOpen, moved, target, setTarget, loop, cost, feed,
     myRuns: { runs: myRuns.runs, clear: myRuns.clear }, act: actions,
   };
   const current = VIEWS.find(([k]) => k === view)!;
@@ -206,8 +221,17 @@ function Console({ w, account }: { w: ReturnType<typeof useWallet>; account: Add
           ))}
         </div>
         <ThemeToggle theme={theme.theme} onToggle={theme.toggle} />
-        <TourButton onStart={() => setTour(true)} />
-        <WalletMenu account={account} onSwitch={switchAccount} onDisconnect={disconnect} />
+        {live ? (
+          <>
+            <a className="btn btn-sm" href="#/">Home</a>
+            <a className="btn btn-sm btn-primary" href="#/app">Open console</a>
+          </>
+        ) : (
+          <>
+            <TourButton onStart={() => setTour(true)} />
+            <WalletMenu account={account!} onSwitch={switchAccount} onDisconnect={disconnect} />
+          </>
+        )}
       </Nav>
       {tour && <Tour onClose={() => { setTour(false); markTourSeen(); }} />}
 
@@ -217,8 +241,8 @@ function Console({ w, account }: { w: ReturnType<typeof useWallet>; account: Add
             {(["Use", "Explore", "Operate"] as const).map((group) => (
               <div key={group} className="side-group">
                 <span className="side-h">{group}</span>
-                {VIEWS.filter((v) => v[2] === group).map(([k, label]) => (
-                  <a key={k} href={k === "overview" ? "#/app" : `#/app/${k}`} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined}>
+                {VIEWS.filter((v) => v[2] === group && (!live || PUBLIC_VIEWS.includes(v[0]))).map(([k, label]) => (
+                  <a key={k} href={k === "overview" ? base : `${base}/${k}`} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined}>
                     {label}
                     {k === "positions" && myOpen > 0 && <span className="badge num">{myOpen}</span>}
                     {k === "system" && <i className={`fuel-dot ${halted ? "bad" : lowFuel ? "warn" : fuel.rc !== undefined ? "ok" : ""}`} title="Automation fuel" />}
@@ -252,11 +276,13 @@ function Console({ w, account }: { w: ReturnType<typeof useWallet>; account: Add
           {notice && <div className="banner" role="status">{notice} <button className="ul" onClick={dismissNotice}>Dismiss</button></div>}
           {(halted || lowFuel) && view !== "system" && (
             <div className={`banner ${halted ? "bad" : ""}`} role="status">
-              {halted ? "Reactive has run out of fuel, so new loans are paused." : "Reactive is running low on fuel."} <a className="ul" href="#/app/system">See the fuel gauge</a>
+              {halted ? "Reactive has run out of fuel, so new loans are paused." : "Reactive is running low on fuel."} <a className="ul" href={`${base}/system`}>See the fuel gauge</a>
             </div>
           )}
 
+          {live && <div className="banner" role="status">Read-only view. Nothing here needs a wallet. <a className="ul" href="#/app">Open the console</a> to borrow or move the price.</div>}
           {view === "overview" && <Overview c={ctx} />}
+          {view === "demo" && <Demo c={ctx} />}
           {view === "borrow" && <Borrow c={ctx} />}
           {view === "positions" && <Positions c={ctx} />}
           {view === "risk" && <Risk c={ctx} />}

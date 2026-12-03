@@ -1,6 +1,7 @@
 import { Component, useEffect, useState, type ReactNode } from "react";
 import Landing from "./Landing";
-import Dashboard from "./Dashboard";
+import Dashboard, { Live } from "./Dashboard";
+import Proof from "./Proof";
 import Guide from "./Guide";
 import { useReveal, useSpotlight } from "./ui";
 
@@ -20,7 +21,10 @@ class Boundary extends Component<{ children: ReactNode }, { error?: Error }> {
   }
 }
 
-const route = () => (location.hash.startsWith("#/app") ? "app" : location.hash.startsWith("#/guide") ? "guide" : "home");
+const route = () => {
+  const h = location.hash;
+  return h.startsWith("#/app") ? "app" : h.startsWith("#/live") ? "live" : h.startsWith("#/guide") ? "guide" : h.startsWith("#/proof") ? "proof" : "home";
+};
 
 export default function App() {
   const [r, setR] = useState(route);
@@ -49,5 +53,5 @@ export default function App() {
     addEventListener("click", click);
     return () => removeEventListener("click", click);
   }, []);
-  return <Boundary key={r}>{r === "app" ? <Dashboard /> : r === "guide" ? <Guide /> : <Landing />}</Boundary>;
+  return <Boundary key={r}>{r === "app" ? <Dashboard /> : r === "live" ? <Live /> : r === "proof" ? <Proof /> : r === "guide" ? <Guide /> : <Landing />}</Boundary>;
 }

@@ -3,6 +3,7 @@ import { bench, hopSeries, measured, runs, sec } from "../bench";
 import { ago } from "../format";
 import { quantile } from "../runs";
 import { Arrow } from "../ui";
+import KeeperSim from "./KeeperSim";
 import type { Ctx } from "./ctx";
 
 // Each hop takes the colour of the chain it ends on.
@@ -60,6 +61,8 @@ export default function Latency({ c }: { c: Ctx }) {
         <p className="small muted">The longest hop is Reactive reaching Unichain. We did not dig into why, so we do not claim it is inherent to Unichain. Method: {bench.method}.</p>
       </section>
 
+      <KeeperSim />
+
       <div className="grid-2">
         <section className="panel spot">
           <div className="panel-top"><h2>Why this loop needs Omni</h2><span className="tag">an estimate, not a measurement</span></div>
@@ -113,7 +116,7 @@ export default function Latency({ c }: { c: Ctx }) {
               </div>
             </>
           )}
-          <a className="btn btn-sm" href="#/app/activity">Replay a recorded run <Arrow /></a>
+          <a className="btn btn-sm" href={`${c.base}/activity`}>Replay a recorded run <Arrow /></a>
         </section>
       </div>
     </div>

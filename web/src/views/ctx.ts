@@ -6,6 +6,8 @@ import type { Cost, SavedRun } from "../runs";
 
 /** Everything a console view needs. Built once in the shell so each view stays a plain function of it. */
 export type Ctx = {
+  /** "#/app" in the console, "#/live" on the public read-only page. Links to views that read use it. */
+  base: string;
   account?: Address;
   connect: () => void;
   hasWallet: boolean;

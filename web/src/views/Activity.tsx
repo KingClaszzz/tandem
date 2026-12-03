@@ -61,6 +61,7 @@ function ReplayPlayer() {
           </select>
         </label>
         <button className="btn btn-sm btn-primary" onClick={() => setElapsed(0)}>{elapsed === undefined ? "Play" : done ? "Play again" : "Restart"}</button>
+        <a className="btn btn-sm" href={`#/proof/${runs[pick].loan}`}>Open the receipt</a>
         {elapsed !== undefined && <span className="num replay-clock">{(Math.min(elapsed, total) / 1000).toFixed(1)}s</span>}
       </div>
       {elapsed === undefined ? (

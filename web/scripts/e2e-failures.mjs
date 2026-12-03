@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { privateKeyToAccount } from "viem/accounts";
 
-const base = process.argv[2] ?? "http://localhost:4181/";
+const base = process.argv[2] ?? "http://localhost:4182/";
 const env = Object.fromEntries(readFileSync(new URL("../../.env", import.meta.url), "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
 const addr = privateKeyToAccount(env.PRIVATE_KEY.startsWith("0x") ? env.PRIVATE_KEY : `0x${env.PRIVATE_KEY}`).address;
 const rejected = () => Object.assign(new Error("User rejected the request."), { code: 4001 });

@@ -104,7 +104,7 @@ export default function Overview({ c }: { c: Ctx }) {
             <>
               <div className="big-sm num">{sec(bench.total!.p50, 1)}<small>s</small></div>
               <p className="small muted">median across {runs.length} liquidations on the live testnets, p95 {sec(bench.total!.p95, 1)} s.</p>
-              <a className="btn btn-sm" href="#/app/latency">Open the Latency Lab <Arrow /></a>
+              <a className="btn btn-sm" href={`${c.base}/latency`}>Open the Latency Lab <Arrow /></a>
             </>
           ) : <p className="muted">Run <code>npm run bench</code> to record it.</p>}
         </section>
@@ -113,7 +113,7 @@ export default function Overview({ c }: { c: Ctx }) {
       <section className="panel spot">
         <div className="panel-top">
           <h2>What just happened</h2>
-          <a className="btn btn-sm" href="#/app/activity">All activity <Arrow /></a>
+          <a className="btn btn-sm" href={`${c.base}/activity`}>All activity <Arrow /></a>
         </div>
         {recent.length === 0 ? <p className="muted empty-sm">Reading recent events…</p> : (
           <ul className="feed compact">

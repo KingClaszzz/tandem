@@ -99,9 +99,9 @@
 .gate { padding: 140px 0 80px; max-width: 640px; display: grid; gap: 18px; align-content: start; }
 .gate h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 400; letter-spacing: -0.02em; }
 .gate-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
-.guide { padding: 140px 0 80px; max-width: 760px; display: grid; gap: 18px; }
-.guide h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 400; letter-spacing: -0.02em; }
-.guide h2 { font-size: 22px; font-weight: 400; margin-top: 28px; }
+.helpdoc { padding: 140px 0 80px; max-width: 760px; display: grid; gap: 18px; }
+.helpdoc h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 400; letter-spacing: -0.02em; }
+.helpdoc h2 { font-size: 22px; font-weight: 400; margin-top: 28px; }
 .g-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
 .g-steps li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); }
 .g-n { color: var(--lasna); font-size: 13px; padding-top: 3px; }
@@ -121,3 +121,44 @@
 .tour-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fg-2); }
 .tour-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
 .tour-actions .grow { flex: 1; }
+
+/* ============================================================ demo, receipts, keeper model */
+.demo { display: grid; gap: 22px; }
+.demo-body { display: grid; gap: 12px; justify-items: start; }
+.demo-body h2 { font-size: 22px; font-weight: 400; letter-spacing: -0.02em; margin: 0; }
+.demo-body p { margin: 0; max-width: 56em; }
+.stopwatch { font-size: clamp(56px, 10vw, 104px); line-height: 1; letter-spacing: -0.04em; }
+.stopwatch small { font-size: 0.35em; margin-left: 4px; color: var(--fg-3); }
+.demo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+.proof h1 { font-size: clamp(26px, 4vw, 38px); }
+.rc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rc-sec { display: grid; gap: 12px; margin-top: 22px; }
+.rc-sec h2 { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin: 0; }
+.rc-rows { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.rc-rows li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); --lane: var(--lasna); }
+.rc-rows li.lane-base { --lane: var(--base); } .rc-rows li.lane-uni { --lane: var(--uni); }
+.rc-t { color: var(--fg-3); font-size: 13px; padding-top: 2px; }
+.rc-main { display: grid; gap: 4px; min-width: 0; }
+.rc-main b { font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.rc-main .dot { background: var(--lane); }
+.rc-main > .muted { font-size: 14px; }
+.rc-bar { position: relative; display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 8%, transparent); margin-top: 4px; }
+.rc-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--lane); }
+.rc-tx { display: flex; gap: 10px; align-items: center; font-size: 12px; white-space: nowrap; }
+.rc-verify { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--fg-2); line-height: 1.55; }
+@media (max-width: 640px) { .rc-rows li { grid-template-columns: 52px minmax(0, 1fr); } .rc-tx { grid-column: 2; } }
+
+.ks-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 6px 0 22px; }
+@media (max-width: 860px) { .ks-grid { grid-template-columns: minmax(0, 1fr); } }
+.ks-field { display: grid; gap: 6px; }
+.ks-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+.ks-field input[type=range] { width: 100%; accent-color: var(--lasna); }
+.ks-rows { display: grid; gap: 10px; margin-bottom: 14px; }
+.ks-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) 70px 110px; gap: 14px; align-items: center; font-size: 13.5px; }
+.ks-name { display: grid; line-height: 1.25; } .ks-name small { font-size: 11.5px; }
+.ks-track { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--fg) 7%, transparent); overflow: hidden; }
+.ks-track i { display: block; height: 100%; border-radius: 6px; background: var(--uni); transition: width 0.25s var(--ease); }
+.ks-row.tandem .ks-track i { background: var(--lasna); }
+.ks-time { text-align: right; } .ks-drift { text-align: right; color: var(--fg-3); font-size: 12px; }
+@media (max-width: 720px) { .ks-row { grid-template-columns: minmax(0, 1fr) auto; } .ks-track { grid-column: 1 / -1; order: 3; } .ks-drift { grid-column: 1 / -1; text-align: left; order: 4; } }

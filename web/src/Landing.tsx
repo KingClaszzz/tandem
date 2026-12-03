@@ -309,6 +309,8 @@ export default function Landing() {
           { href: "#code", label: "Code" },
           { href: "#tested", label: "Tested" },
           { href: "#faq", label: "FAQ" },
+          { href: "#/live", label: "Watch live" },
+          { href: "#/proof", label: "Receipts" },
           { href: "#/guide", label: "Guide" },
           { href: REPO, label: "GitHub", ext: true },
         ]}
@@ -330,6 +332,7 @@ export default function Landing() {
           </p>
           <div className="cta" data-r>
             <a className="btn btn-primary btn-lg" href="#/app">Crash the price yourself <Arrow /></a>
+            <a className="btn btn-lg" href="#/live">Watch it live, no wallet</a>
             <a className="btn btn-lg" href="#loop">See how a loan lives</a>
           </div>
         </div>

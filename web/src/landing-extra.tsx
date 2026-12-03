@@ -362,8 +362,8 @@ export function Faq() {
 
 export function Footer() {
   const cols: [string, [string, string, boolean?][]][] = [
-    ["Try it", [["Open the console", "#/app"], ["Replay a liquidation", "#/app/activity"], ["Speed lab", "#/app/latency"], ["System health", "#/app/system"]]],
-    ["Proof", [["Measured runs", "#proof"], ["Contracts, verified", "#contracts"], ["What we tested", "#tested"], ["Known limits", "#safety"]]],
+    ["Try it", [["Open the console", "#/app"], ["Watch live, no wallet", "#/live"], ["Replay a liquidation", "#/live/activity"], ["Tandem vs a keeper bot", "#/live/latency"]]],
+    ["Proof", [["Measured runs", "#proof"], ["Receipts per run", "#/proof"], ["Contracts, verified", "#contracts"], ["What we tested", "#tested"], ["Known limits", "#safety"]]],
     ["Project", [["Source on GitHub", REPO, true], ["Reactive Omni Buildathon", "https://dorahacks.io/hackathon/reactive-omni-buildathon/detail", true], ["Reactive docs", "https://dev.reactive.network/", true], ["Sourcify", "https://sourcify.dev", true]]],
   ];
   return (

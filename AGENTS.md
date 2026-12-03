@@ -31,7 +31,8 @@ omni/
     src/ui.tsx          nav pill, ASCII field, Scramble, LoopTrace; CSS: index/landing/app/console.css
     src/Dashboard.tsx   wallet gate (no console without a connected wallet; Disconnect returns to #/) + console shell: actions (one at a time), routing between views
     src/Guide.tsx, src/Tour.tsx   #/guide page and the first-visit spotlight tour (flag tandem:tour-seen)
-    src/views/          Overview, Borrow, Positions, Risk, Latency, Activity, System, LiveLoop, ctx.ts
+    src/Proof.tsx       #/proof receipts from the recorded bench runs; #/live is the same console without a wallet (read-only views)
+    src/views/          Demo (60-second guided run), KeeperSim (model vs a keeper bot), Overview, Borrow, Positions, Risk, Latency, Activity, System, LiveLoop, ctx.ts
     src/activity.ts     live event feed + price history; src/stats.ts, src/charts.tsx, src/format.ts
   archive/v1/           the first deployment: contracts, addresses, evidence, bench (kept as evidence, superseded)
   ref-lib/              upstream clone, reference only (gitignored)

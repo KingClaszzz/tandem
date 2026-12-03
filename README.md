@@ -230,6 +230,10 @@ What is still true: a determined attacker who pays gas on three chains can still
 
 You need a browser wallet (MetaMask, Rabby) and a little Sepolia ETH on **both** Base Sepolia and Unichain Sepolia for gas. About 0.001 ETH on each is plenty. You do not need any REACT: the reactive contract is already funded, and the callbacks are paid by the destination contracts.
 
+**No wallet?** Three pages need none: [`#/live`](#try-it) is the console in read-only mode (market, price and risk, speed lab, activity, health), `#/proof` has a receipt for each of the 15 recorded liquidations with a link to every transaction, and the speed lab includes a small model that compares Tandem's measured time with a keeper bot whose slowness you set yourself. The model is arithmetic on your assumptions, not a measurement of any real bot.
+
+**Short on time?** The console has a *60-second demo* page: one button per step (mint, borrow, crash the price) and a stopwatch for the liquidation.
+
 Open the app, go to the console, and:
 
 1. Connect the wallet.

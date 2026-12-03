@@ -25,8 +25,8 @@ export default function NextStep({ c }: { c: Ctx }) {
           <h2>Now look at what it cost and how fast it was</h2>
         </div>
         <div className="ns-actions">
-          <a className="btn btn-primary" href="#/app/latency">Open the speed lab <Arrow /></a>
-          <a className="btn" href="#/app/activity">Replay a recorded run</a>
+          <a className="btn btn-primary" href={`${c.base}/latency`}>Open the speed lab <Arrow /></a>
+          <a className="btn" href={`${c.base}/activity`}>Replay a recorded run</a>
         </div>
       </section>
     );
@@ -56,7 +56,7 @@ export default function NextStep({ c }: { c: Ctx }) {
     4: {
       title: "Now crash the price and watch it settle",
       text: "Move the price down and Reactive closes the loan on Unichain and seizes the collateral on Base. You will see every step.",
-      action: <a className="btn btn-primary" href="#/app/risk">Open Price and risk <Arrow /></a>,
+      action: <a className="btn btn-primary" href={`${c.base}/risk`}>Open Price and risk <Arrow /></a>,
     },
   };
   const s = copy[idx];
@@ -74,7 +74,7 @@ export default function NextStep({ c }: { c: Ctx }) {
         </div>
         <div className="ns-actions">
           {s.action}
-          {!account && <a className="btn" href="#/app/activity">Or watch a recorded liquidation, no wallet</a>}
+          {!account && <a className="btn" href={`${c.base}/activity`}>Or watch a recorded liquidation, no wallet</a>}
         </div>
       </div>
     </section>
