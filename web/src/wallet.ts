@@ -3,10 +3,39 @@ import { createWalletClient, custom, numberToHex, type Abi, type Address, type H
 import { CHAIN, client, type Lane } from "./chain";
 
 type Eip1193 = { request(a: { method: string; params?: unknown[] }): Promise<any>; on?(e: string, f: (...a: any[]) => void): void; removeListener?(e: string, f: (...a: any[]) => void): void };
-const eth = (): Eip1193 | undefined => (window as unknown as { ethereum?: Eip1193 }).ethereum;
+// Wallets inject themselves at different moments (some after the page has rendered), and a browser can hold several.
+// window.ethereum is the one the browser chose as its default. Wallets that only announce themselves (EIP-6963) are the fallback.
+let announced: Eip1193 | undefined;
+if (typeof window !== "undefined") {
+  window.addEventListener("eip6963:announceProvider", (e) => { announced ??= (e as CustomEvent).detail?.provider; });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+}
+const eth = (): Eip1193 | undefined => {
+  const w = (window as unknown as { ethereum?: Eip1193 & { providers?: Eip1193[] } }).ethereum;
+  return w?.providers?.[0] ?? w ?? announced;
+};
+
+/** True once a wallet is present. Waits a moment for late injection before giving up. */
+function useProviderPresence() {
+  const [has, setHas] = useState(() => Boolean(eth()));
+  const [waited, setWaited] = useState(has);
+  useEffect(() => {
+    if (has) return;
+    const check = () => { if (eth()) setHas(true); };
+    const t = setInterval(check, 150);
+    const stop = setTimeout(() => { clearInterval(t); setWaited(true); }, 2500);
+    window.addEventListener("eip6963:announceProvider", check);
+    window.addEventListener("ethereum#initialized", check);
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+    return () => { clearInterval(t); clearTimeout(stop); window.removeEventListener("eip6963:announceProvider", check); window.removeEventListener("ethereum#initialized", check); };
+  }, [has]);
+  return { has, waited };
+}
 
 // Wallets have no standard "disconnect", so the app remembers that the user chose to disconnect and does not
 // reconnect silently on the next visit. Connecting again clears it.
+/** Only ever treat something as an account if it is an address. Some wallets put other identifiers in the same fields. */
+const addrs = (v: unknown): Address[] => (Array.isArray(v) ? v : []).filter((x): x is Address => typeof x === "string" && /^0x[0-9a-fA-F]{40}$/.test(x));
 const FLAG = "tandem:disconnected";
 const disconnected = () => { try { return localStorage.getItem(FLAG) === "1"; } catch { return false; } };
 const setDisconnected = (v: boolean) => { try { v ? localStorage.setItem(FLAG, "1") : localStorage.removeItem(FLAG); } catch { /* storage unavailable */ } };
@@ -15,22 +44,24 @@ export function useWallet() {
   const [account, setAccount] = useState<Address>();
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
-  // False only while a returning visitor's wallet is being asked for its accounts, so the gate does not flash.
-  const [ready, setReady] = useState(() => !eth() || disconnected());
+  const { has, waited } = useProviderPresence();
+  // False only while a returning visitor's wallet is being found or asked for its accounts, so the gate does not flash.
+  const [asked, setAsked] = useState(() => disconnected());
+  const ready = asked || (!has && waited);
   const connecting = useRef(false);
 
   useEffect(() => {
     const p = eth();
     if (!p) return;
     if (!disconnected()) {
-      p.request({ method: "eth_accounts" }).then((a: Address[]) => setAccount(a[0])).catch(() => {}).finally(() => setReady(true));
+      p.request({ method: "eth_accounts" }).then((a: unknown) => setAccount(addrs(a)[0])).catch(() => {}).finally(() => setAsked(true));
     }
-    const onAcc = (a: Address[]) => { if (!disconnected()) setAccount(a?.[0]); };
+    const onAcc = (a: unknown) => { if (!disconnected()) setAccount(addrs(a)[0]); };
     const onGone = () => setAccount(undefined);
     p.on?.("accountsChanged", onAcc);
     p.on?.("disconnect", onGone);
     return () => { p.removeListener?.("accountsChanged", onAcc); p.removeListener?.("disconnect", onGone); };
-  }, []);
+  }, [has]);
 
   const connect = useCallback(async () => {
     if (connecting.current) return; // a second click while the wallet popup is open does nothing
@@ -39,7 +70,8 @@ export function useWallet() {
     try {
       const p = eth();
       if (!p) return setError("No browser wallet found. Install MetaMask or Rabby.");
-      const a: Address[] = await p.request({ method: "eth_requestAccounts" });
+      const a = addrs(await p.request({ method: "eth_requestAccounts" }));
+      if (!a[0]) return setError("The wallet did not return an account. Unlock it and try again.");
       setDisconnected(false);
       setAccount(a[0]);
     } catch (e) {
@@ -64,21 +96,22 @@ export function useWallet() {
     const p = eth();
     if (!p) return setError("No browser wallet found. Install MetaMask or Rabby.");
     try {
-      const before = (await p.request({ method: "eth_accounts" }) as Address[])[0];
+      const before = addrs(await p.request({ method: "eth_accounts" }))[0];
       let granted: Address[] = [];
       try {
         // The result lists the accounts the user just allowed for this site. Wallets differ in which one eth_accounts puts first,
         // so read the grant itself and prefer an account that is different from the current one.
         const perms: any[] = await p.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
         const cav = perms?.find((x) => x?.parentCapability === "eth_accounts")?.caveats?.find((c: any) => Array.isArray(c?.value));
-        granted = (cav?.value ?? []) as Address[];
+        granted = addrs(cav?.value);
       } catch (e: any) {
         // The user closed the picker: stop. A wallet without this method: fall through to a plain connect request.
         if (e?.code === 4001 || /reject|denied|cancel/i.test(String(e?.message))) throw e;
       }
-      const now: Address[] = await p.request({ method: "eth_requestAccounts" });
+      const now = addrs(await p.request({ method: "eth_requestAccounts" }));
       const pool = [...new Set([...granted, ...now])];
       const next = pool.find((x) => !before || x.toLowerCase() !== before.toLowerCase()) ?? now[0];
+      if (!next) return setError("The wallet did not return an account. Unlock it and try again.");
       setDisconnected(false);
       setAccount(next);
       if (before && next?.toLowerCase() === before.toLowerCase()) {
@@ -90,7 +123,7 @@ export function useWallet() {
   }, []);
 
   const dismissNotice = useCallback(() => setNotice(undefined), []);
-  return { account, connect, disconnect, switchAccount, error, notice, dismissNotice, ready, hasWallet: Boolean(eth()) };
+  return { account, connect, disconnect, switchAccount, error, notice, dismissNotice, ready, hasWallet: has };
 }
 
 async function switchTo(lane: Lane) {

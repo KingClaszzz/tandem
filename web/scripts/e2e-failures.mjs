@@ -222,6 +222,25 @@ await scenario("switch account: a different account granted in the picker become
   },
 });
 
+await scenario("switch account: identifiers that are not addresses in the grant are ignored (seen in Brave)", {
+  methods: {
+    eth_accounts: () => [addr],
+    wallet_requestPermissions: () => [{ parentCapability: "eth_accounts", caveats: [{ type: "restrictReturnedAccounts", value: ["424BBAF4-3DA3-4827-8F48-9FDA04B33CD0"] }] }],
+    eth_requestAccounts: () => [addr],
+  },
+  run: async (page) => {
+    await page.locator(".wm-btn").waitFor({ timeout: 15000 });
+    await page.locator(".wm-btn").click();
+    await page.getByRole("menuitem", { name: "Switch account" }).click();
+    await page.locator(".banner[role=status]", { hasText: "Same account" }).waitFor({ timeout: 8000 });
+    await page.waitForTimeout(3500);
+    const chip = await page.locator(".wm-btn").innerText();
+    if (!/^0x/i.test(chip.trim())) throw new Error(`chip shows "${chip}"`);
+    if (await page.locator(".banner.bad").count()) throw new Error("an error banner appeared: " + await page.locator(".banner.bad").innerText());
+    return `still on a real address (${chip.trim()}), no chain read errors`;
+  },
+});
+
 await scenario("hostile error text from a wallet is shown as plain text and cannot run script", {
   methods: { eth_sendTransaction: () => { throw new Error("<img src=x onerror=\"window.__xss=1\"> execution reverted: " + "A".repeat(600)); } },
   run: async (page) => {

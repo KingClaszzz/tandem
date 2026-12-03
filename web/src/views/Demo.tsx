@@ -28,7 +28,9 @@ export default function Demo({ c }: { c: Ctx }) {
   const finished = liquidating && run!.done;
 
   const [now, setNow] = useState(Date.now());
-  const ticking = liquidating && !run!.done;
+  // The feed takes one update per 30 s, from anyone. The chain says when the next one is allowed.
+  const wait = Math.max(0, Math.ceil((c.fuel.feedNextAt ?? 0) - now / 1000));
+  const ticking = (liquidating && !run!.done) || wait > 0;
   useEffect(() => {
     if (!ticking) return;
     const t = setInterval(() => setNow(Date.now()), 100);
@@ -40,7 +42,9 @@ export default function Demo({ c }: { c: Ctx }) {
   const steps = ["Get test WETH", "Borrow", "Crash the price", "Watch it settle"];
 
   let body: React.ReactNode;
-  if (halted) {
+  if (m.me.weth === undefined && !run) {
+    body = <p className="muted">Reading your balances and loans from the chains…</p>;
+  } else if (halted) {
     body = <p className="muted">Reactive is out of fuel, so new loans are paused. Check the Health page.</p>;
   } else if (stage === 0) {
     body = (
@@ -71,8 +75,8 @@ export default function Demo({ c }: { c: Ctx }) {
           Your loan is liquidated if ETH falls below <b className="num">{usd(liqPrice(myActive!), 0)}</b>. It is {usd(price, 0)} now.
           Press the button and the stopwatch starts the moment the new price lands on Base.
         </p>
-        <button className="btn btn-primary btn-lg" disabled={!!busy || !reachable} onClick={() => act.post(target!)}>
-          {busy === "post" ? "Posting…" : `Set ETH to ${usd(target ?? 0, 0)}`} <Arrow />
+        <button className="btn btn-primary btn-lg" disabled={!!busy || !reachable || wait > 0} onClick={() => act.post(target!)}>
+          {busy === "post" ? "Posting…" : wait > 0 ? `The feed is cooling down, ${wait}s` : `Set ETH to ${usd(target ?? 0, 0)}`} {wait === 0 && <Arrow />}
         </button>
         {!reachable && <p className="small warn">The feed limits a single move to 50%, so this loan cannot be reached in one step. Try a smaller loan from the Borrow page.</p>}
         <p className="small muted">The price feed is a demo feed. This also affects other people's loans on it, and it allows one update every 30 seconds.</p>
@@ -93,7 +97,9 @@ export default function Demo({ c }: { c: Ctx }) {
         )}
         {finished && (
           <div className="demo-actions">
-            <button className="btn btn-primary" disabled={!!busy} onClick={() => act.post(START_PRICE)}>Set the price back to {usd(START_PRICE, 0)}</button>
+            <button className="btn btn-primary" disabled={!!busy || wait > 0} onClick={() => act.post(START_PRICE)}>
+              {wait > 0 ? `Set the price back in ${wait}s` : `Set the price back to ${usd(START_PRICE, 0)}`}
+            </button>
             <a className="btn" href="#/app/latency">See how it compares <Arrow /></a>
             <button className="btn" onClick={loop.clear}>Run it again</button>
           </div>

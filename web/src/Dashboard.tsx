@@ -75,9 +75,8 @@ function Gate({ w }: { w: ReturnType<typeof useWallet> }) {
         </p>
         {w.error && <div className="banner bad" role="alert">{w.error}</div>}
         <div className="gate-actions">
-          {w.hasWallet
-            ? <button className="btn btn-primary" onClick={w.connect}>Connect wallet</button>
-            : <a className="btn btn-primary" href="https://metamask.io/download" target="_blank" rel="noreferrer">Get a wallet</a>}
+          <button className="btn btn-primary" onClick={w.connect}>Connect wallet</button>
+          {!w.hasWallet && <a className="btn" href="https://metamask.io/download" target="_blank" rel="noreferrer">Get a wallet</a>}
           <a className="btn" href="#/">Back to home</a>
           <a className="btn" href="#/guide">How it works: guide</a>
         </div>
