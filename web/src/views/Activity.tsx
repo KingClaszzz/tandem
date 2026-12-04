@@ -94,7 +94,7 @@ export default function Activity({ c }: { c: Ctx }) {
               ))}
             </div>
           </div>
-          <p className="small muted pad-b">Events from the vault, the pool, the price feed and the reactive contract. History is as far back as each public RPC allows (about 30 s on Base, 15 min on Unichain, 80 min on Lasna). New events stream in every few seconds.</p>
+          <p className="small muted pad-b">Events from the vault, the pool, the price feed and the reactive contract. History is as far back as each public RPC allows (about 30 s on Base, 15 min on Unichain, about an hour on Lasna). New events stream in every few seconds.</p>
           {list.length === 0 ? (
             <p className="muted empty-sm">Nothing in this window. Borrow or move the price and it shows up here.</p>
           ) : (

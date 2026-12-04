@@ -88,7 +88,7 @@ export function LiveBand() {
             <div key={t} className="band-cell"><dt className="tag">{t}</dt><dd className="num">{v}</dd><span className="small muted">{sub}</span></div>
           ))}
         </dl>
-        <a className="btn" href="#/app">Open the console <Arrow /></a>
+        <a className="btn" href="#/live">Watch it live, no wallet <Arrow /></a>
       </div>
     </section>
   );
@@ -158,11 +158,11 @@ export function Audience() {
     {
       who: "Lenders", text: "Know what happens to the money you lend when the market moves.",
       points: ["The debt chain closes the loan first, so a loan is never repaid and seized", "A stress test of the whole book from −5% to −50%", "Every liquidation is on-chain with its transaction hashes"],
-      href: "#/app/risk", cta: "Stress the book",
+      href: "#/live/risk", cta: "Stress the book",
     },
     {
       who: "Builders", text: "A worked example of a multi-chain app on Reactive Omni.",
-      points: ["Acknowledged state machine, idempotent callbacks and a public poke()", "42 contract tests, randomised runs and 11 browser failure scenarios", "A list of what broke and what we changed"],
+      points: ["Acknowledged state machine, idempotent callbacks and a public poke()", "42 contract tests, randomised runs and 14 browser failure scenarios", "A list of what broke and what we changed"],
       href: REPO, cta: "Read the code",
     },
   ];
@@ -193,7 +193,7 @@ const NODES: Node[] = [
   { id: "feed", lane: "base", name: "PriceFeed", x: 150, y: 90, role: "The demo ETH/USD price. Anyone can post within guardrails.", emits: "AnswerUpdated", accepts: "post(price), once every 30 s" },
   { id: "vault", lane: "base", name: "CollateralVault", x: 150, y: 300, role: "Holds the borrower's tWETH.", emits: "CollateralLocked, CollateralReleased, CollateralSeized", accepts: "lock(), and release() / seize() only from Reactive" },
   { id: "rc", lane: "lasna", name: "TandemReactive", x: 450, y: 195, role: "Mirrors every loan, checks health, decides.", emits: "BorrowApproved, LiquidationRequested, SeizeRequested…", accepts: "events from the three contracts, poke() from anyone" },
-  { id: "pool", lane: "uni", name: "LendingPool", x: 750, y: 195, role: "Holds the tUSD and is the source of truth for debt.", emits: "Disbursed, Repaid, Liquidated", accepts: "repay(), and disburse() / liquidate() only from Reactive" },
+  { id: "pool", lane: "uni", name: "LendingPool", x: 750, y: 195, role: "Holds the tUSD and is the source of truth for debt.", emits: "Disbursed, BorrowRejected, Repaid, Liquidated", accepts: "repay(), and disburse() / liquidate() only from Reactive" },
 ];
 const EDGES: { id: string; from: string; to: string; label: string; kind: "event" | "callback"; lx: number; ly: number; anchor: "start" | "middle" | "end" }[] = [
   { id: "e1", from: "feed", to: "rc", label: "AnswerUpdated", kind: "event", lx: 340, ly: 100, anchor: "start" },
@@ -275,7 +275,7 @@ export function Tested() {
   const cards: [string, string, string][] = [
     ["42", "contract tests", "Borrow, refusal, repay, liquidation, a repay racing a liquidation, dropped callbacks, spoofed callers and events, replayed prices, a 50-loan gas sweep."],
     ["6 × 40", "random sequences", "Random borrows, repays, price moves and callbacks dropped on purpose. After each one: tokens conserved, no loan both repaid and seized, all three chains agree."],
-    ["11", "browser scenarios", "No wallet, user rejects, wrong chain, a hung wallet, hostile error text, the RPC going down, junk input, disconnect. No transaction is sent."],
+    ["14", "browser scenarios", "No wallet, user rejects, wrong chain, a slow wallet and repeated clicks, hostile error text, the RPC going down, junk input, disconnect, switching accounts. No transaction is sent."],
     ["489k", "gas, worst case", "50 open loans with 10 liquidated by one price update, against a 900k cap per reactive transaction."],
     ["6 / 6", "contracts verified", "Exact-match source on Sourcify, including the reactive contract on Lasna."],
     [measured ? String(runs.length) : "—", "liquidations measured", measured ? `Median ${sec(bench.total!.p50, 1)} s from the price update to the collateral seized, p95 ${sec(bench.total!.p95, 1)} s. Every transaction hash is published.` : "Measured on the live testnets, with every transaction hash published."],
@@ -333,8 +333,8 @@ export function Roadmap() {
 
 const FAQ: [string, string][] = [
   ["Is any of this real money?", "No. Everything runs on testnets with free test tokens. The ETH price comes from a demo feed that anyone can move."],
-  ["Do I need a wallet to look around?", "No. The console reads the chains without one, and the Activity page replays any of the recorded liquidations with their real timings. A wallet is only needed to borrow or move the price."],
-  ["What happens if Reactive runs out of fuel?", "Loans stay as they are and collateral is not lost, but nothing moves until the contract is topped up. The console shows the fuel gauge, pauses new loans when it is empty, and anyone can call poke() afterwards to re-send a stuck step."],
+  ["Do I need a wallet to look around?", "No. The live page reads the chains without one, its Activity view replays any of the recorded liquidations with their real timings, and every recorded run has a receipt with its transactions. A wallet is only needed to borrow or move the price."],
+  ["What happens if Reactive runs out of fuel?", "Loans stay as they are and collateral is not lost, but nothing moves until the contract is topped up. The console shows the fuel gauge, pauses new loans when the fuel runs low, and anyone can call poke() afterwards to re-send a stuck step."],
   ["Why does Unichain close the loan before Base seizes the collateral?", "So a borrower can never both repay and lose the collateral. Once liquidate() lands on the debt chain, repay() on that loan reverts. Seizing follows only after Reactive sees the loan closed."],
   ["Can anyone liquidate anyone?", "Only by moving the demo price, which is what lets you trigger a liquidation yourself. On a real network the price would come from a Chainlink aggregator, which emits the same event."],
   ["Why a 30-second cooldown on the price feed?", "Every price update makes the reactive contract run once, and the operator pays for each run. Without a cooldown, anyone could drain it by posting in a loop. We found that in our own attack tests."],

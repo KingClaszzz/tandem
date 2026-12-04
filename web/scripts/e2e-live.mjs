@@ -48,6 +48,7 @@ async function rpc(method, params = []) {
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 await ctx.exposeFunction("__rpc", rpc);
+await ctx.addInitScript("try{localStorage.setItem('tandem:tour-seen','1')}catch{}");
 await ctx.addInitScript(() => {
   window.ethereum = { request: ({ method, params }) => window.__rpc(method, params ?? []), on() {}, removeListener() {} };
 });

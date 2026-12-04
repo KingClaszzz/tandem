@@ -6,7 +6,7 @@ This file is for an AI coding agent picking up the Tandem project. Read `PRD.md`
 - The user is a student who sets the direction. The agent builds everything.
 - The user runs `git push` and anything that needs a private key or wallet.
 - The user does all git commits and pushes. The agent does not commit.
-- Live end-to-end runs (`e2e-live.mjs`) each cost about 0.07 lREACT. The reactive contract has little fuel, so run them sparingly and check `npm run status` before and after.
+- Live end-to-end runs (`e2e-live.mjs`) each cost about 0.1–0.2 lREACT. The reactive contract has little fuel, so run them sparingly and check `npm run status` before and after.
 - The agent never types, stores or prints private keys. Keys live in `.env`, which is gitignored, and the user fills them in.
 - Chat with the user in casual Indonesian. Write everything judges read (README, UI copy, video, form) in plain English with no hype words.
 
@@ -63,19 +63,19 @@ omni/
   - about 0.017 lREACT per reactive execution
   - about 2e-6 ETH per callback on Base and Unichain
   - so one bench run (6 reactions) costs about 0.1 lREACT
-- - Scripts that post prices wait for the feed's 30 s cooldown (`waitForFeedSlot` in scripts/loop.ts), so a bench of 15 runs takes about 20 minutes.
+- Scripts that post prices wait for the feed's 30 s cooldown (`waitForFeedSlot` in scripts/loop.ts), so a bench of 15 runs takes about 20 minutes.
 - The OP Stack bridge deposit (Sepolia → Unichain) needs about 665k gas. Always estimate it.
 - Base Sepolia makes 200 ms blocks. Use timestamps, never block counts.
 - lREACT faucet: send Sepolia ETH to `0x9b9BB25f1A81078C544C829c5EB7822d747Cf434`, or Base Sepolia ETH to `0x2afaFD298b23b62760711756088F75B7409f5967`, calling `request(address)`. The rate is 1 ETH = 100 lREACT. Never send more than 5 ETH in one tx.
 
 ## Commands (repo root)
-- `npm test`: 27 contract tests
+- `npm test`: 42 contract tests
 - `npm run status`: health of every loan across 3 chains
 - `npm run smoke`: every loop once, on testnet
 - `npm run bench -- 15`: latency runs, then `npm run publish` copies them to the website
 - `npm run guard`, `npm run set-price -- 3000`: keep the demo funded and reset the price
 - `npx hardhat test`: 42 tests on the current contracts. `SRC=archive/v1/contracts npx hardhat test` runs the same suite on the first deployment (7 show as pending known issues)
-- `cd web && node scripts/e2e-failures.mjs`: 12 browser scenarios with a misbehaving wallet, no transactions
+- `cd web && node scripts/e2e-failures.mjs`: 14 browser scenarios with a misbehaving wallet, no transactions
 - `cd web && npm run snippets`: regenerates the landing page's code excerpts and interface lists from the contracts and ABIs. Run it after changing a contract or recompiling.
 - `cd web && npm test` (UI logic), `npm run build`, `node scripts/e2e-live.mjs` (drives the real UI on testnets with a fake wallet signing from `.env`; costs about 0.2 lREACT)
 

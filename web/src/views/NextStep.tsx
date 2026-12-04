@@ -5,7 +5,7 @@ import type { Ctx } from "./ctx";
 /** One clear next action for someone new, derived from what they have already done. It goes away once they have seen the whole loop. */
 export default function NextStep({ c }: { c: Ctx }) {
   const { account, m, mine, moved } = c;
-  const gas = (m.me.ethBase ?? 0) > 0 && (m.me.ethUni ?? 0) > 0;
+  const gas = (m.me.ethBase ?? 0) > 0; // borrowing and posting a price are Base transactions
   const hasTokens = (m.me.weth ?? 0) > 0 || mine.length > 0;
   const seen = moved || mine.some((l) => stageOf(l) === "seized");
 

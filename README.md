@@ -55,7 +55,7 @@ There are three loops, and each one starts with an event and ends with a callbac
 
 **Repay.** The user repays on Unichain. Reactive sees `Repaid` and tells the vault to release the collateral.
 
-**Liquidate.** Someone posts a new price to the feed. Reactive sees `AnswerUpdated`, finds every open loan that is now above 80% LTV (up to 10 per update), and tells the pool to close each one. When the pool confirms with `Liquidated`, Reactive prices the seizure and tells the vault to take the collateral: debt plus a 5% penalty goes to the treasury, and anything left over goes back to the borrower.
+**Liquidate.** Someone posts a new price to the feed. Reactive sees `AnswerUpdated`, finds every open loan that is now above 80% LTV (up to 10 per update), and tells the pool to close each one. When the pool confirms with `Liquidated`, Reactive tells the vault to take the amount it fixed when it asked for the liquidation: debt plus a 5% penalty goes to the treasury, and anything left over goes back to the borrower.
 
 ```mermaid
 sequenceDiagram
@@ -71,17 +71,18 @@ sequenceDiagram
 
 The pool closes the loan first and the vault seizes second, on purpose. Once `liquidate()` lands on Unichain, `repay()` on that loan reverts. So a borrower can never pay back the debt and also lose the collateral. The full state machine is in [`docs/DESIGN.md`](docs/DESIGN.md).
 
-There is also a console at `#/app` with seven views:
+There is also a console at `#/app` with eight views. It opens once a wallet is connected; `#/live` shows the read-only ones without a wallet.
 
 | View | What it is for |
 | --- | --- |
-| Overview | Collateral locked, debt, pool liquidity, coverage, a price chart with every open loan's liquidation level drawn on it, the loans closest to liquidation, an LTV histogram. |
+| Home | Collateral locked, debt, pool liquidity, coverage, a price chart with every open loan's liquidation level drawn on it, the loans closest to liquidation, an LTV histogram. |
+| 60-second demo | One button per step (mint, borrow, crash the price) and a stopwatch for the liquidation. |
 | Borrow | Lock collateral and borrow, with the price buffer and the rules shown before you sign. |
-| Positions | Your loans as cards with health bars, plus every loan in the market. Each loan shows whether the three chains agree about it. A Guardian can send a browser notification when one of your loans gets close to its liquidation price. |
-| Risk and price | The price ruler (drag it to see who would be liquidated before you post anything), a stress test of the whole book from -5% to -50%, and a calculator for a loan that does not exist yet. |
-| Latency lab | The benchmark broken down by hop, the loops you ran yourself (saved in your browser), and an explicit estimate of the same loop on the old 7-second network. |
-| Activity | A live feed of events from all three chains, and a replay of any of the 15 recorded liquidations with the real timings. It needs no wallet. |
-| System | Fuel gauges for the reactive contract, the vault and the pool, chain health, whether Reactive is keeping up with the price feed, parameters, and the contracts. |
+| My loans | Your loans as cards with health bars, plus every loan in the market. Each loan shows whether the three chains agree about it. A Guardian can send a browser notification when one of your loans gets close to its liquidation price. |
+| Price and risk | The price ruler (drag it to see who would be liquidated before you post anything), a stress test of the whole book from -5% to -50%, and a calculator for a loan that does not exist yet. |
+| Speed lab | The benchmark broken down by hop, a model of the same liquidation done by a keeper bot whose speed you set, the loops you ran yourself (saved in your browser), and an explicit estimate of the same loop on the old 7-second network. |
+| Activity | A live feed of events from all three chains, and a replay of any of the 15 recorded liquidations with the real timings. It needs no wallet at `#/live/activity`. |
+| Health | Fuel gauges for the reactive contract, the vault and the pool, chain health, whether Reactive is keeping up with the price feed, parameters, and the contracts. |
 
 Every loop you start shows what it cost the operator, from the change in the contracts' balances. The wallet menu has Switch account and Disconnect.
 
@@ -207,7 +208,7 @@ Parameters (all in `TandemReactive`):
 - **Bounded work.** Open loans, loans per borrower and liquidations per update are capped. The worst case in the tests, 50 open loans and 10 liquidated in one update, used about 489k gas. The cap per reactive transaction is 900k.
 - **No admin powers.** The owner of `TandemReactive` can call `configure()` exactly once, to wire up the other contracts. After that the owner can do nothing. There is no pause, upgrade or withdraw function.
 
-**Tests.** `npm test` runs 42 contract tests. `SRC=archive/v1/contracts npx hardhat test` runs the same suite against the first deployment, where 7 of them show as pending: those are the known issues above, written as tests. They cover the three loops, a refused borrow (over the LTV limit), loans the vault rejects at the origin (size, per-wallet and global caps), a pool with no liquidity, a loan that arrives while the price is already low, a repay racing a liquidation, dropped `disburse`, `seize` and `release` callbacks recovered with `poke`, spoofed callers and spoofed events, replayed price rounds, duplicate callbacks, the feed's guardrails, and the gas test above. The system contract and callback proxies are mocked in these tests. On top of those there are attack tests (spam, oversized loans, sybil borrowers draining the pool, repaying someone else's loan) and randomised runs: 6 seeds of 40 random steps each (borrow, repay, price moves, callbacks dropped on purpose, pokes), after which the tests check that tokens are conserved, that no loan is both repaid and seized, that every loan ends in a consistent state on all three chains, and that the reactive contract's counters match. `cd web && npm test` runs 6 more for the console's loan maths, and `node scripts/e2e-failures.mjs` runs 11 scenarios in a real browser with a misbehaving wallet (no wallet, user rejects, wrong chain, a hung or failing wallet, hostile error text, the RPC going down, junk input, disconnect). None of those send a transaction.
+**Tests.** `npm test` runs 42 contract tests. `SRC=archive/v1/contracts npx hardhat test` runs the same suite against the first deployment, where 7 of them show as pending: those are the known issues above, written as tests. They cover the three loops, a refused borrow (over the LTV limit), loans the vault rejects at the origin (size, per-wallet and global caps), a pool with no liquidity, a loan that arrives while the price is already low, a repay racing a liquidation, dropped `disburse`, `seize` and `release` callbacks recovered with `poke`, spoofed callers and spoofed events, replayed price rounds, duplicate callbacks, the feed's guardrails, and the gas test above. The system contract and callback proxies are mocked in these tests. On top of those there are attack tests (spam, oversized loans, sybil borrowers draining the pool, repaying someone else's loan) and randomised runs: 6 seeds of 40 random steps each (borrow, repay, price moves, callbacks dropped on purpose, pokes), after which the tests check that tokens are conserved, that no loan is both repaid and seized, that every loan ends in a consistent state on all three chains, and that the reactive contract's counters match. `cd web && npm test` runs 6 more for the console's loan maths, and `node scripts/e2e-failures.mjs` runs 14 scenarios in a real browser with a misbehaving wallet (no wallet, user rejects, wrong chain, a slow or failing wallet, repeated clicks, hostile error text, the RPC going down, junk input, disconnect, switching accounts). None of those send a transaction.
 
 We have not had this audited, and it is test-token software on testnets. Treat the list above as what we checked, not as a claim that nothing is wrong.
 
@@ -224,20 +225,20 @@ What the current contracts do instead:
 - The vault enforces the size limits (50 to 5,000 tUSD), 3 open loans per wallet and 50 in total, at the origin, where a revert costs Reactive nothing. That also bounds how much of the pool all borrowers together can take.
 - The reactive contract range-checks what it decodes, so `react()` cannot revert on an event it accepts.
 
-What is still true: a determined attacker who pays gas on three chains can still make Reactive run, only at a slower rate. The real answer to that is a fee per loan that pays for the reactions it causes. We did not add it, because it would make the demo harder to try with scarce testnet ETH. So the console shows the reactive contract's fuel, pauses new loans when it is empty, and `npm run guard` pays any debt and tops up what is low.
+What is still true: a determined attacker who pays gas on three chains can still make Reactive run, only at a slower rate. The real answer to that is a fee per loan that pays for the reactions it causes. We did not add it, because it would make the demo harder to try with scarce testnet ETH. So the console shows the reactive contract's fuel, pauses new loans when it runs low, and `npm run guard` pays any debt and tops up what is low.
 
 ## Try it
 
-You need a browser wallet (MetaMask, Rabby) and a little Sepolia ETH on **both** Base Sepolia and Unichain Sepolia for gas. About 0.001 ETH on each is plenty. You do not need any REACT: the reactive contract is already funded, and the callbacks are paid by the destination contracts.
+You need a browser wallet (MetaMask, Rabby) and a little Base Sepolia ETH for gas. Repaying also needs a little Unichain Sepolia ETH. About 0.001 ETH on each is plenty. You do not need any REACT: the reactive contract is already funded, and the callbacks are paid by the destination contracts.
 
-**No wallet?** Three pages need none: [`#/live`](#try-it) is the console in read-only mode (market, price and risk, speed lab, activity, health), `#/proof` has a receipt for each of the 15 recorded liquidations with a link to every transaction, and the speed lab includes a small model that compares Tandem's measured time with a keeper bot whose slowness you set yourself. The model is arithmetic on your assumptions, not a measurement of any real bot.
+**No wallet?** Three pages need none: `#/live` is the console in read-only mode (market, price and risk, speed lab, activity, health), `#/proof` has a receipt for each of the 15 recorded liquidations with a link to every transaction, and the speed lab includes a small model that compares Tandem's measured time with a keeper bot whose slowness you set yourself. The model is arithmetic on your assumptions, not a measurement of any real bot.
 
 **Short on time?** The console has a *60-second demo* page: one button per step (mint, borrow, crash the price) and a stopwatch for the liquidation.
 
 Open the app, go to the console, and:
 
 1. Connect the wallet.
-2. Press **Mint 2 tWETH** (Base Sepolia). The faucet is public.
+2. Press **Mint 2 test WETH** (Base Sepolia). The faucet is public.
 3. Lock 0.05 tWETH at 60% LTV. You get 90 tUSD on Unichain after a few seconds. Watch the **Live loop** panel fill in, one box per transaction.
 4. A tick appears on the price ruler at $2,250. Drag the handle below it and press **Post**.
 5. Watch the loan get liquidated and seized. The panel shows each step with its time and a link to the explorer.
@@ -245,7 +246,7 @@ Open the app, go to the console, and:
 
 The feed is a demo feed that anyone can move, once every 30 seconds, so someone else may already have moved it, and after a crash you wait for the counter before you can reset it. Everything in the console is read from the chains, not from a database, so what you see is the current state. Try a loan at 73% LTV too: Reactive refuses it and the vault hands the collateral back, and that is on-chain as well.
 
-Without a wallet the console is read-only. The landing page also lets you step through any of the 15 recorded runs.
+Without a wallet the console stays closed, and `#/live` is the same console in read-only mode. The landing page also lets you step through any of the 15 recorded runs.
 
 ## Run it yourself
 
@@ -328,7 +329,7 @@ Notes for anyone else building on Omni. Some of these cost us an hour.
 - **Debt stops delivery.** If a reactive or callback contract owes the network anything, callbacks to it stop (they revert on the destination chains). The base contracts do not have a `payable` constructor, so add it yourself if you want to fund a contract at deploy time. `coverDebt()` pays down the debt from the contract's balance.
 - **The minimum callback gas limit is 100,000**, and anything lower is silently ignored. We use 400,000.
 - **Bridging Sepolia ETH to Unichain needs about 665k gas** for a simple deposit to the canonical bridge address. A fixed 200k limit reverts. Estimate it.
-- **Public RPCs limit `eth_getLogs` ranges.** The console and scripts only ask for a few dozen blocks at a time.
+- **Public RPCs limit `eth_getLogs` ranges.** The console asks for about 140 blocks on Base Sepolia, 900 on Unichain and 4,000 on Lasna, then only for new blocks.
 - **Hardhat's Sourcify plugin still calls the removed v1 API.** `scripts/verify.ts` uses Sourcify's v2 endpoints and verified all six contracts, including the one on Lasna.
 
 ## Limits

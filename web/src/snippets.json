@@ -132,7 +132,7 @@
    "contract": "LendingPool",
    "file": "contracts/LendingPool.sol",
    "from": 60,
-   "to": 67,
+   "to": 75,
    "text": "/// @notice Repay a loan in full. Anyone may repay on the borrower's behalf.\r\nfunction repay(uint256 loanId) external {\r\n    Loan storage l = loans[loanId];\r\n    if (l.status != Status.Active) revert NotActive();\r\n    l.status = Status.Repaid;\r\n    asset.safeTransferFrom(msg.sender, address(this), l.debt);\r\n    emit Repaid(loanId, msg.sender, l.debt);\r\n}\r\n\n/// @dev Callback: the collateral price fell below the liquidation threshold.\r\nfunction liquidate(address sender, uint256 loanId) external onlyServiceProvider onlyCallbackSender(sender) {\r\n    Loan storage l = loans[loanId];\r\n    if (l.status != Status.Active) return;\r\n    l.status = Status.Liquidated;\r\n    emit Liquidated(loanId, l.borrower, l.debt);\r\n}\r",
    "notes": [
     {

@@ -45,7 +45,7 @@ export default function Demo({ c }: { c: Ctx }) {
   if (m.me.weth === undefined && !run) {
     body = <p className="muted">Reading your balances and loans from the chains…</p>;
   } else if (halted) {
-    body = <p className="muted">Reactive is out of fuel, so new loans are paused. Check the Health page.</p>;
+    body = <p className="muted">Reactive is low on fuel, so new loans are paused. Check the Health page.</p>;
   } else if (stage === 0) {
     body = (
       <>

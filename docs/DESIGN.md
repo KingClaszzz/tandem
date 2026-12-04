@@ -98,7 +98,7 @@ Because the callbacks are idempotent, a poke is always safe. The rate limit stop
 Limits that a revert can enforce are enforced **at the origin**, in `CollateralVault.lock()`, because a revert there costs Reactive nothing. A request refused later by the reactive contract has already cost one paid reaction and a paid release callback.
 - loan size 50 to 5,000 tUSD, at most 3 locked loans per wallet and 50 in total (vault)
 - the reactive contract also range-checks what it decodes (collateral and debt fit in 128 bits), so `react()` cannot revert on an event it accepts
-- `MAX_ACTIVE = 50` open loans in the RC.
+- `MAX_OPEN = 50` open loans in the RC.
 - A price update liquidates at most `MAX_LIQ_PER_SWEEP = 10` loans. Any unhealthy loans left over are caught on the next price update, or by `poke`.
 - Anti-griefing:
   - minimum debt of 50 tUSD

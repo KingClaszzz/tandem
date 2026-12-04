@@ -48,12 +48,12 @@ async function snapshot() {
   return { rc, v, p };
 }
 
-/** The console is only ever shown for a connected wallet. Without one, the visitor sees the gate. */
 /** The same console without a wallet: read-only, so anyone can look around before connecting. */
 export function Live() {
   return <Console mode="live" />;
 }
 
+/** The console is only ever shown for a connected wallet. Without one, the visitor sees the gate. */
 export default function Dashboard() {
   const w = useWallet();
   if (!w.ready) return <div className="gate-wait" aria-busy="true" />;
@@ -78,6 +78,7 @@ function Gate({ w }: { w: ReturnType<typeof useWallet> }) {
           <button className="btn btn-primary" onClick={w.connect}>Connect wallet</button>
           {!w.hasWallet && <a className="btn" href="https://metamask.io/download" target="_blank" rel="noreferrer">Get a wallet</a>}
           <a className="btn" href="#/">Back to home</a>
+          <a className="btn" href="#/live">Watch live, no wallet</a>
           <a className="btn" href="#/guide">How it works: guide</a>
         </div>
         <p className="small muted">Test networks only. No real funds are involved.</p>
@@ -275,7 +276,7 @@ function Console({ mode, w, account }: { mode: Mode; w?: ReturnType<typeof useWa
           {notice && <div className="banner" role="status">{notice} <button className="ul" onClick={dismissNotice}>Dismiss</button></div>}
           {(halted || lowFuel) && view !== "system" && (
             <div className={`banner ${halted ? "bad" : ""}`} role="status">
-              {halted ? "Reactive has run out of fuel, so new loans are paused." : "Reactive is running low on fuel."} <a className="ul" href={`${base}/system`}>See the fuel gauge</a>
+              {halted ? "Reactive is low on fuel, so new loans are paused." : "Reactive is running low on fuel."} <a className="ul" href={`${base}/system`}>See the fuel gauge</a>
             </div>
           )}
 

@@ -191,7 +191,7 @@ function Simulator({ c }: { c: Ctx }) {
             <div><dt>ETH price now</dt><dd className="num">{usd(price, 2)}</dd></div>
             <div><dt>Collateral value</dt><dd className="num">{usd(amount * price)}</dd></div>
             <div><dt>You would borrow</dt><dd className="num">{usd(debt)} tUSD</dd></div>
-            <div><dt>Liquidated if ETH ≤</dt><dd className="num">{usd(liq, 2)} (−{pct(Math.max(0, 1 - liq / price))})</dd></div>
+            <div><dt>Liquidated if ETH {"<"}</dt><dd className="num">{usd(liq, 2)} (−{pct(Math.max(0, 1 - liq / price))})</dd></div>
           </dl>
         </div>
         <div className="table-scroll">

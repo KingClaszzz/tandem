@@ -63,7 +63,7 @@ export default function KeeperSim() {
         ))}
       </div>
       <p className="small muted">
-        Margin: a loan is liquidated at {Math.round(LIQ_THRESHOLD * 100)}% loan-to-value. The pool starts to lose money once the price falls a further {(MARGIN * 100).toFixed(0)}%, because the collateral no longer covers the debt plus the {PENALTY * 100}% penalty.
+        Margin: a loan is liquidated at {Math.round(LIQ_THRESHOLD * 100)}% loan-to-value. After a further {(MARGIN * 100).toFixed(0)}% fall the collateral no longer covers the debt plus the {PENALTY * 100}% penalty, and after 20% it no longer covers the debt itself.
         The "of margin" figure is how much of that {(MARGIN * 100).toFixed(0)}% is gone by the time the collateral is seized. A bot that is a few seconds slower is normally fine. The point is that it stays fine only while markets move slowly, and Tandem does not depend on that.
         The bot's own transaction is counted as {INCLUDE_S} s.
       </p>

@@ -37,7 +37,7 @@ const FLOWS: Flow[] = [
       { lane: "base", fn: "post()", title: "The price drops", text: "The feed emits AnswerUpdated. Reactive ignores any round that is not newer than the last one it processed." },
       { lane: "lasna", fn: "react()", title: "Reactive finds unhealthy loans", text: "Every open loan above 80% LTV at the new price, up to 10 per update. Anything left over is caught by the next update, or by anyone calling poke()." },
       { lane: "uni", fn: "liquidate()", title: "The debt chain closes the loan first", text: "Once this lands, repay() reverts. A borrower can never repay a loan and also lose the collateral." },
-      { lane: "lasna", fn: "react()", title: "Reactive sees Liquidated", text: "Only now does it price the seizure: debt plus a 5% penalty, in tWETH, at the price that triggered it." },
+      { lane: "lasna", fn: "react()", title: "Reactive sees Liquidated", text: "Only now does it ask Base to seize. The amount, debt plus a 5% penalty in tWETH, was fixed at the price that triggered the liquidation." },
       { lane: "base", fn: "seize()", title: "Collateral is seized on Base", text: "The penalty-adjusted amount goes to the treasury. Whatever collateral is left goes back to the borrower." },
     ],
   },
@@ -243,12 +243,12 @@ const CONTRACTS: { key: "reactive" | "feed" | "vault" | "tWETH" | "pool" | "tUSD
 const THREATS: [string, string, string][] = [
   ["Someone calls seize(), release(), liquidate() or disburse() directly", "Each is callable only by the chain's callback proxy, and only when the proxy reports Tandem's reactive contract as the sender.", "rejects callbacks that don't come through the proxy or from the RC"],
   ["A look-alike contract emits the same events", "The reactive contract checks the chain id and the exact feed, vault and pool addresses before acting on any log.", "ignores look-alike events from other contracts and other chains"],
-  ["A borrower repays and also loses the collateral", "The debt chain closes the loan first. After liquidate() lands, repay() reverts. Seizing only follows Reactive seeing Liquidated.", "race: repay lands before the liquidate callback -> no liquidation, collateral released"],
+  ["A borrower repays and also loses the collateral", "The debt chain closes the loan first. After liquidate() lands, repay() reverts. Seizing only follows Reactive seeing Liquidated.", "repay after liquidation reverts"],
   ["A callback is delivered twice or never", "All four callbacks act only on the expected state, so duplicates do nothing. Anyone can call poke() to re-send a request that is a minute old.", "idempotent callbacks: a duplicate seize can't move collateral twice"],
   ["An old or replayed price", "Rounds must increase. A stale AnswerUpdated is ignored.", "ignores replayed or out-of-order price rounds"],
   ["Too many loans for one reactive transaction", "At most 50 open loans, 3 per borrower, 10 liquidations per price update. The worst case measured 489k gas against a 900k cap.", "worst-case sweep (50 open loans, 10 liquidations) stays under the 900k reactive cap"],
   ["Someone spams the price feed to drain the reactive contract's fuel", "The feed accepts one update per 30 seconds from anyone and rejects an update that changes nothing. That caps it at 2 reactions a minute.", "a storm of price posts cannot trigger an unbounded number of reactions"],
-  ["A loan that is too small, too big or over a limit costs Reactive a run", "The vault checks size, 3 loans per wallet and 50 in total itself, where a revert costs Reactive nothing.", "rejects loans below 50 tUSD and above the per-loan maximum"],
+  ["A loan that is too small, too big or over a limit costs Reactive a run", "The vault checks size, 3 loans per wallet and 50 in total itself, where a revert costs Reactive nothing.", "rejects loans below 50 tUSD and above the per-loan maximum; rejects a 4th concurrent locked loan from the same address; rejects a lock once 50 loans are locked system-wide"],
   ["The owner rewires or drains the system", "configure() runs once. The owner has no pause, upgrade or withdraw function.", "configure is owner-only and one-time"],
 ];
 
@@ -256,7 +256,7 @@ const LIMITS = [
   "Test tokens and a demo price feed that anyone can move, within $100–$20,000, 50% per update and once every 30 seconds. That is what lets a judge trigger a liquidation. On a live network the reactive contract would subscribe to a Chainlink aggregator, which emits the same event.",
   "0% interest, full repayment only, one collateral asset and one loan asset.",
   "Seized collateral stays on Base with the treasury. Settling that reserve against the pool's write-off is not built.",
-  "Anyone who pays gas on three chains can still make Reactive run, only more slowly. The real answer is a fee per loan, which we did not add. The console shows the reactive contract's fuel and pauses new loans when it is empty.",
+  "Anyone who pays gas on three chains can still make Reactive run, only more slowly. The real answer is a fee per loan, which we did not add. The console shows the reactive contract's fuel and pauses new loans when the fuel runs low (under 0.04 lREACT) or the contract owes the network.",
   "Timings come from public RPCs and a polling script, so treat them as seconds, not milliseconds.",
 ];
 
@@ -419,7 +419,7 @@ export default function Landing() {
       <section className="sec end">
         <div className="wrap">
           <Scramble text="Move the price. Watch three chains settle." as="h2" />
-          <p className="sub" data-r>Free test tokens, a wallet on Base Sepolia and Unichain Sepolia, and about a minute.</p>
+          <p className="sub" data-r>Free test tokens, a wallet with a little Base Sepolia ETH, and a few minutes.</p>
           <a className="btn btn-primary btn-lg" href="#/app" data-r>Launch app <Arrow /></a>
         </div>
       </section>

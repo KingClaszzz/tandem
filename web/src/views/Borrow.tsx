@@ -33,7 +33,7 @@ function BorrowForm({ c }: { c: Ctx }) {
   if (hard && debt > maxBorrow) blocked.push(`above the ${maxBorrow.toLocaleString("en-US")} tUSD maximum per loan`);
   if (myOpen >= MAX_PER_BORROWER) (hard ? blocked : reasons).push(`you already have ${MAX_PER_BORROWER} open loans`);
   if (target > MAX_LTV) reasons.push("above 70% LTV");
-  const noGas = Boolean(account) && ((m.me.ethBase ?? 1) === 0 || (m.me.ethUni ?? 1) === 0);
+  const noGas = Boolean(account) && (m.me.ethBase ?? 1) === 0;
   const working = busy === "approve" || busy === "lock" || busy === "borrow";
   const typed = /^\d*\.?\d+$/.test(coll) && amount > 0 && debt > 0;
   const funded = (m.me.weth ?? 0) >= amount;
@@ -54,7 +54,7 @@ function BorrowForm({ c }: { c: Ctx }) {
           </span>
         </div>
       )}
-      {noGas && <p className="banner small">You need a little test ETH on both Base Sepolia and Unichain Sepolia for gas. Any public faucet works.</p>}
+      {noGas && <p className="banner small">You need a little Base Sepolia ETH for gas to borrow. Repaying later also needs a little Unichain Sepolia ETH. Any public faucet works.</p>}
 
       <form className="borrow-grid" onSubmit={(e) => { e.preventDefault(); if (!account) return connect(); if (typed && funded) c.act.borrow(coll, debt); }}>
         <div className="b-inputs">
@@ -90,7 +90,7 @@ function BorrowForm({ c }: { c: Ctx }) {
           </div>
 
           <p className="b-sentence">
-            If ETH drops below <b className="num">{usd(liq, 2)}</b>, Reactive closes the loan and your collateral is sold to repay it, plus a {pct(PENALTY, 0)} penalty. You keep the {usd(debt)} and whatever collateral is left.
+            If ETH drops below <b className="num">{usd(liq, 2)}</b>, Reactive closes the loan and takes the debt plus a {pct(PENALTY, 0)} penalty from your collateral, in tWETH. You keep the {usd(debt)} and whatever collateral is left.
           </p>
 
           <dl className="b-rows">
@@ -102,7 +102,7 @@ function BorrowForm({ c }: { c: Ctx }) {
           {blocked.length > 0 && <p className="small warn">The vault will not accept this loan: {blocked.join(", ")}.</p>}
           {reasons.length > 0 && <p className="small warn">Reactive will refuse this loan: {reasons.join(", ")}. The collateral comes straight back. That loop is on-chain too, try it.</p>}
           {account && !funded && <p className="small warn">You hold {num(m.me.weth)} tWETH. Mint some first.</p>}
-          {halted && <p className="small warn">New loans are paused: Reactive has run out of fuel, so nothing could release your collateral. The operator needs to top it up.</p>}
+          {halted && <p className="small warn">New loans are paused: Reactive is low on fuel, so nothing might release your collateral. The operator needs to top it up.</p>}
 
           {account ? (
             <button className="btn btn-primary btn-lg b-go" disabled={!!busy || !typed || !funded || halted || blocked.length > 0}>

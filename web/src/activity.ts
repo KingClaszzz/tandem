@@ -32,7 +32,7 @@ function describe(name: string, a: any): string | undefined {
 
 /**
  * A live stream of what happened on the three chains, plus the price history Reactive has seen.
- * The public RPCs cap eth_getLogs ranges (about 150 blocks on Base Sepolia, 1,000 on Unichain, 5,000 on Lasna), so the
+ * The public RPCs cap eth_getLogs ranges (about 150 blocks on Base Sepolia, 1,000 on Unichain, 5,000 on Lasna; we ask for 140, 900 and 4,000), so the
  * first read looks back as far as each allows and later reads only fetch what is new.
  */
 export function useActivity(intervalMs = 3000) {

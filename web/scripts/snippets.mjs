@@ -122,7 +122,9 @@ for (const s of SNIPPETS) {
   }
   out.code.push({
     id: s.id, tab: s.tab, title: s.title, lead: s.lead, contract: s.contract, file: files[s.contract],
-    from: pieces[0].start, to: pieces[0].end, text, notes,
+    from: pieces[0].start,
+    // Link the whole excerpt when its pieces sit next to each other in the file, otherwise the first piece.
+    to: pieces.every((p, i) => i === 0 || p.start - pieces[i - 1].end <= 3) ? pieces[pieces.length - 1].end : pieces[0].end, text, notes,
   });
 }
 
