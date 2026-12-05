@@ -56,7 +56,7 @@ function CodeBlock({ snip, hot, setHot }: { snip: Snip; hot?: number; setHot: (i
           <span className={`lane-${lane}`}><i className="dot" /> <b className="mono">{snip.contract}.sol</b></span>
           <span className="code-links">
             <button type="button" className="copy" onClick={copy}>{copied ? "copied" : "copy code"}</button>
-            <a className="ul" href={`${REPO}/blob/main/${snip.file}#L${snip.from}-L${snip.to}`} target="_blank" rel="noreferrer">on GitHub<Ext /></a>
+            <a className="ul" href={`${REPO}/blob/master/${snip.file}#L${snip.from}-L${snip.to}`} target="_blank" rel="noreferrer">on GitHub<Ext /></a>
             {dep && <a className="ul" href={sourcifyUrl(dep.chain, dep.address)} target="_blank" rel="noreferrer">verified source<Ext /></a>}
           </span>
         </div>

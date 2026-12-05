@@ -4,7 +4,7 @@ Cross-chain lending where Reactive does the liquidating. You lock collateral on 
 
 Built for the [Reactive Omni Buildathon](https://dorahacks.io/hackathon/reactive-omni-buildathon/detail), **Every Second Counts** track. Everything runs on testnets: Reactive Lasna, Base Sepolia and Unichain Sepolia.
 
-**Live app:** _add the Vercel URL after deploying_ · **Demo video:** _add the link_ · **Source:** https://github.com/KingClaszzz/tandem
+**Live app:** https://tandem-three-zeta.vercel.app · **Demo video:** _link coming_ · **Source:** https://github.com/KingClaszzz/tandem
 
 ![The Tandem landing page](docs/img/landing.png)
 
