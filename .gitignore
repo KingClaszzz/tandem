@@ -12,3 +12,13 @@ artifacts-v2
 cache-v2
 artifacts-alt
 cache-alt
+
+# demo video working files
+video/out/
+video/dry/
+video/voice/
+video/*.mp4
+video/frames/
+video/*.log
+video/scenes.json
+video/tandem-logo.png

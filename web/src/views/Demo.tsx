@@ -36,7 +36,7 @@ export default function Demo({ c }: { c: Ctx }) {
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, [ticking]);
-  const elapsed = liquidating ? (run!.done ? (run!.steps[run!.steps.length - 1].ms ?? 0) : Math.max(0, now - run!.startedAt)) : undefined;
+  const elapsed = liquidating ? (run!.done ? (run!.steps[run!.steps.length - 1].ms ?? 0) : Math.max(0, performance.now() - run!.startedAt)) : undefined; // startedAt is a performance.now() time
 
   const stage = finished ? 4 : liquidating ? 3 : myActive ? 2 : weth >= Number(COLLATERAL) || borrowing ? 1 : 0;
   const steps = ["Get test WETH", "Borrow", "Crash the price", "Watch it settle"];
